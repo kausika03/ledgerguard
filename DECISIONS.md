@@ -40,3 +40,44 @@
   - *Cons:*
     - Requires maintaining two separate development toolchains (Python venv + Node/npm) during local development instead of a single Python process.
     - Slightly higher initial scaffolding effort compared to writing a 50-line Streamlit script.
+
+---
+
+## Decision 4: Programmatic Synthetic Invoice Generation via ReportLab
+- **Context:**
+  Testing an autonomous financial reconciliation agent requires high-fidelity, varied PDF fixtures with controlled ground truth. Relying on static, manual mock files or copyrighted external documents makes automated testing brittle and prevents dynamic generation of edge cases (e.g., exact ₹450 price drift, specific GST slab distortions, or duplicate invoice numbers).
+- **Decision:**
+  Use Python's open-source `reportlab` library in `scripts/seed_data.py` to programmatically generate 6 standard Indian B2B tax invoice PDFs adhering to statutory GST layout standards (HSN codes, buyer/seller GSTINs, state codes, CGST/SGST/IGST breakdowns, bank NEFT details).
+- **Trade-offs:**
+  - *Pros:* 100% reproducible test environment, zero external asset hosting dependency, instant generation from a single CLI command, and precise mathematical control over test inputs and failure modes.
+  - *Cons:* PDF layout design requires programmatic ReportLab table and flowable coordinate styling rather than visual template editing.
+
+---
+
+## Decision 5: LangGraph Conditional Router for Autonomous Approval vs. Itemized Vendor Dispute Drafting
+- **Context:**
+  In enterprise Accounts Payable (AP) operations, clean invoices that match contracted Purchase Orders must immediately be recorded into the ERP payment queue without manual friction. Conversely, non-compliant invoices (price drift, incorrect GST slabs, phantom items, duplicates) require an immediate, legally sound audit paper trail citing the exact PO clauses, line-item variances, and disputed INR amounts.
+- **Decision:**
+  Implement a deterministic LangGraph `StateGraph` with a conditional edge (`route_decision`):
+  1. `audit_against_erp` inspects all deterministic findings from pure Python calculations.
+  2. If 0 discrepancies are identified, the workflow branches to `approve_and_log_erp`, which commits the transaction into `data/erp.db` with status `APPROVED`.
+  3. If $\ge 1$ discrepancy is identified, the workflow branches to `draft_dispute_email`, which programmatically generates a formal, itemized B2B dispute notice detailing expected vs. actual values and placing payment on hold.
+- **Trade-offs:**
+  - *Pros:* Clean operational separation between approval and dispute paths, zero LLM hallucinations in dispute notices, deterministic state transitions, and clear observability.
+  - *Cons:* Requires managing state dictionaries and typing across nodes.
+
+---
+
+## Decision 6: Multi-Stage Containerization for Free Hugging Face Spaces (CPU Tier)
+- **Context:**
+  Deploying a decoupled full-stack architecture (React SPA + FastAPI + LangGraph + SQLite) on free cloud tiers like Hugging Face Spaces requires a single container that exposes port `7860`, uses minimal RAM (<1GB), boots in seconds, and runs as a non-root user (UID 1000).
+- **Decision:**
+  Use a multi-stage `Dockerfile`:
+  1. **Stage 1 (Node 20-alpine):** Compiles the React + Vite + Tailwind CSS frontend into static production assets (`frontend/dist`), yielding an ultra-lightweight ~52 KB gzipped bundle.
+  2. **Stage 2 (Python 3.11-slim):** Copies only the compiled static assets from Stage 1 into the Python runtime container, mounts them directly inside the FastAPI ASGI application at root `/`, seeds the SQLite database, and runs `uvicorn src.api:app --host 0.0.0.0 --port 7860` as non-root user `appuser` (UID 1000).
+- **Trade-offs:**
+  - *Pros:*
+    - Zero Node.js runtime overhead in production; static assets are served efficiently by FastAPI.
+    - Zero cloud infrastructure costs, 100% compliant with free Hugging Face Spaces CPU tier limits.
+    - Eliminates multi-container orchestration (no docker-compose needed for deployment).
+  - *Cons:* Docker build time requires two package install phases (npm + pip).
