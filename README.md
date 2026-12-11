@@ -1,11 +1,13 @@
 # 🛡️ LedgerGuard — Autonomous Invoice, GST & ERP PO Reconciliation Agent
 
+[![Live Demo](https://img.shields.io/badge/🚀_Live_Demo-Render-46E3B7?style=for-the-badge&logo=render&logoColor=000)](https://ledgerguard-g636.onrender.com/)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/downloads/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![React 18 + Vite](https://img.shields.io/badge/React_18_+_Vite-61DAFB?style=for-the-badge&logo=react&logoColor=000)](https://vitejs.dev/)
 [![LangGraph](https://img.shields.io/badge/LangGraph-Orchestration-FF6B00?style=for-the-badge)](https://github.com/langchain-ai/langgraph)
 [![Tests Passing](https://img.shields.io/badge/Pytest-16%2F16_Passed-22C55E?style=for-the-badge)](tests/test_auditor.py)
 
+> **Live Interactive Demo:** **[https://ledgerguard-g636.onrender.com/](https://ledgerguard-g636.onrender.com/)** *(free tier may take ~45s to wake if idle)*  
 > Autonomous multimodal financial auditor that cross-verifies B2B vendor invoices against SQLite ERP Purchase Orders—catching unit-price drift, statutory GST slab violations, phantom line items, and duplicate billing with **100% deterministic Python math** and **zero LLM arithmetic hallucinations**.
 
 ---
