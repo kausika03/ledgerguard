@@ -45,5 +45,5 @@ USER appuser
 
 EXPOSE 7860
 
-# Start FastAPI server on port 7860 serving API + static React SPA
-CMD ["uvicorn", "src.api:app", "--host", "0.0.0.0", "--port", "7860"]
+# Start FastAPI server using Render's dynamic $PORT (default 7860) serving API + static React SPA
+CMD ["sh", "-c", "uvicorn src.api:app --host 0.0.0.0 --port ${PORT:-7860}"]
